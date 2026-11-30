@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-11-30T05:23:56.292526Z",
+  "_captured_run_id": "r_cdd4d9de318345cc9fc45b5b13e8f46b",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.FIVE has 120 observations and 69 variables.",
+    "NOTE: The data set WORK.SIX has 100 observations and 69 variables.",
+    "NOTE: The data set WORK.QUANT_R has 1 observations and 12 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
