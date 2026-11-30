@@ -1,0 +1,200 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          * This is the program for joint Analysis of Correlated Repeated Measures and Recurrent Events Processes
+3          * in the Presence of Death;
+4
+5          data one;	/* Repeated measures data */
+6          input id y trt;
+7          aa=2;
+8          cards;
+79         ;
+80         run;
+NOTE: DATA WORK.ONE
+
+NOTE: Processing inline DATALINES (70 lines)
+
+NOTE: The data set WORK.ONE has 70 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+81         /*
+82          Status=1: Recurrent event; Event=2: death; Event=0: indepdent censoring;
+83         */
+84         data two;
+85         input id stoptime event trt;
+86         aa=1;
+87         cards;
+138        ;
+139        run;
+NOTE: DATA WORK.TWO
+
+NOTE: Processing inline DATALINES (50 lines)
+
+NOTE: The data set WORK.TWO has 50 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+140        /* Data for Recurrent Events */
+141        data recur;
+142        set two;
+143        if event=1;
+144        run;
+NOTE: DATA WORK.RECUR
+
+
+NOTE: There were 50 observations read from the data set WORK.TWO.
+NOTE: The data set WORK.RECUR has 30 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+145        * Get the quantile for recurrent events;
+146        proc univariate data=recur noprint;
+147        var stoptime;
+148        output out=quant_r pctlpts=0 10 20 30 40 50 60 70 80 90 100 pctlpre=qr;
+149        run;
+NOTE: PROC UNIVARIATE
+NOTE: Output dataset WORK.QUANT_R has 1 observations and 11 variables.
+150        data quant_r;
+151        set quant_r;
+152        aa=1;
+153        run;
+NOTE: DATA WORK.QUANT_R
+
+
+NOTE: There were 1 observations read from the data set WORK.QUANT_R.
+NOTE: The data set WORK.QUANT_R has 1 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+154        /* Data for Death */
+155        data death;
+156        set two;
+157        if event=2;
+158        run;
+NOTE: DATA WORK.DEATH
+
+
+NOTE: There were 50 observations read from the data set WORK.TWO.
+NOTE: The data set WORK.DEATH has 14 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+159        * Get the quantile for death;
+160        proc univariate data=death noprint;
+161        var stoptime;
+162        output out=quant_d pctlpts=0 10 20 30 40 50 60 70 80 90 100 pctlpre=qd;
+163        run;
+NOTE: PROC UNIVARIATE
+NOTE: Output dataset WORK.QUANT_D has 1 observations and 11 variables.
+164        data quant_d;
+165        set quant_d;
+166        aa=1;
+167        run;
+NOTE: DATA WORK.QUANT_D
+
+
+NOTE: There were 1 observations read from the data set WORK.QUANT_D.
+NOTE: The data set WORK.QUANT_D has 1 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+168        * Merge data with the quantiles;
+169        data three;
+170        merge two quant_r quant_d;
+171        by aa;
+172        run;
+NOTE: DATA WORK.THREE
+
+
+NOTE: There were 50 observations read from the data set WORK.TWO.
+NOTE: There were 1 observations read from the data set WORK.QUANT_R.
+NOTE: There were 1 observations read from the data set WORK.QUANT_D.
+NOTE: The data set WORK.THREE has 50 observations and 27 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+173
+174        * Calculate the duration in each quantile interval, together with the indicator of event in each interval;
+175        data four;
+176        set three;
+177        array quant_r {11} qr0 qr10 qr20 qr30 qr40 qr50 qr60 qr70 qr80 qr90 qr100;
+178        array quant_d {11} qd0 qd10 qd20 qd30 qd40 qd50 qd60 qd70 qd80 qd90 qd100;
+179
+180        array dur_r {10} dur_r1-dur_r10;
+181        array dur_d {10} dur_d1-dur_d10;
+182
+183        array event_r {10} event_r1-event_r10;
+184        array event_d {10} event_d1-event_d10;
+185
+186        do i=1 to 10;
+187        	dur_r{i}=0;
+188        	dur_d{i}=0;
+189        end;
+190
+191        do i=1 to 10;
+192        	event_r{i}=0;
+193        	event_d{i}=0;
+194        end;
+195
+196        * For recurrent event;
+197        if event=1 then do;
+198        	do i=2 to 11;
+199        		if stoptime<=quant_r{i} then do;
+200        			event_r{i-1}=1;		/* indicator of recurrent event in each interval */
+201        			i=11;
+202        		end;
+203        	end;
+204        end;
+205
+206        else do; /* If death or censored observation */
+207        	do i=2 to 11;
+208        		if stoptime<=quant_r{i} then do;	/* duration in each recurrent event quantiles */
+209        			dur_r{i-1}=max(stoptime-quant_r{i-1}, 0);
+210        			i=11;
+211        		end;
+212        		else dur_r{i-1}=quant_r{i}-quant_r{i-1};
+213        	end;
+214
+215        	do i=2 to 11;	/* duration in each death event quantiles */
+216        		if stoptime<=quant_d{i} then do;
+217        			event_d{i-1}=(event=2);
+218        			dur_d{i-1}=max(0, stoptime-quant_d{i-1}); 	/* indicator of death event in each interval */
+219        			i=11;
+220        		end;
+221        		else dur_d{i-1}=quant_d{i}-quant_d{i-1};
+222        	end;
+223        end;
+224
+225        run;
+NOTE: DATA WORK.FOUR
+
+
+NOTE: There were 50 observations read from the data set WORK.THREE.
+NOTE: The data set WORK.FOUR has 50 observations and 68 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+226        data five;
+227        set four one;
+228        run;
+NOTE: DATA WORK.FIVE
+
+
+NOTE: There were 50 observations read from the data set WORK.FOUR.
+NOTE: There were 70 observations read from the data set WORK.ONE.
+NOTE: The data set WORK.FIVE has 120 observations and 69 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds
+229        data six;
+230        set five;
+231        if stoptime=. then stoptime=y;
+232        run;
+NOTE: DATA WORK.SIX
+
+
+NOTE: There were 100 observations read from the data set WORK.FIVE.
+NOTE: The data set WORK.SIX has 100 observations and 69 variables.
+NOTE: DATA elapsed:
+  wall  0.01 seconds
+  cpu   0.01 seconds

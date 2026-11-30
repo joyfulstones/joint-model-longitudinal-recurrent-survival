@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_joint_model_nlmixed",
+  "source_file": "sample program.sas",
+  "source_blob_sha": "ae2876b88677de465e0f02f4fc51180142f34314",
+  "source_commit": "ce0aefdb5852ed52e1cfcdaf4c1457f6291640f1",
+  "notes": "Data preparation of the joint model program (quantile intervals, durations, event indicators, stacked data set six), lines through 'data six'; the ... placeholder rows replaced by 20 mock subjects; the PROC NLMIXED step is not included."
+}
